@@ -21,7 +21,7 @@ export function buildOrderPoolColumns({
 			cell: (row) => (
 				<p
 					style={{
-						color: row.type === 'buy' ? '#16D1D6' : '#FF6767',
+						color: row.type === 'buy' ? 'var(--green-color)' : 'var(--red-color)',
 						display: 'flex',
 						alignItems: 'center',
 						gap: 8,
@@ -74,9 +74,12 @@ export function buildTradesColumns({
 		{
 			key: 'price',
 			header: <>Price ({secondCurrencyName})</>,
-			width: '80px',
 			cell: (row) => (
-				<p style={{ color: row.type === 'buy' ? '#16D1D6' : '#FF6767' }}>
+				<p
+					style={{
+						color: row.type === 'buy' ? 'var(--green-color)' : 'var(--red-color)',
+					}}
+				>
 					{notationToString(row.price)}
 				</p>
 			),
@@ -84,14 +87,13 @@ export function buildTradesColumns({
 		{
 			key: 'quantity',
 			header: <>Qty ({firstCurrencyName})</>,
-			width: '80px',
 			cell: (row) => <p>{notationToString(row.amount)}</p>,
 		},
 		{
 			key: 'time',
 			align: 'right',
 			header: <>Time</>,
-			width: '80px',
+			width: '150px',
 			cell: (row) => <p>{formatTimestamp(row.timestamp)}</p>,
 		},
 	];
