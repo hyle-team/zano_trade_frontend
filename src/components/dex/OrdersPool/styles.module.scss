@@ -61,6 +61,19 @@
 
 			&.full {
 				height: 480px;
+
+				.table {
+					min-width: 320px;
+				}
+
+				.table__body td {
+					overflow: hidden;
+
+					p {
+						overflow: hidden;
+						text-overflow: ellipsis;
+					}
+				}
 			}
 
 			.table {

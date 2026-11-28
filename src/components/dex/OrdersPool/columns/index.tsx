@@ -74,7 +74,6 @@ export function buildTradesColumns({
 		{
 			key: 'price',
 			header: <>Price ({secondCurrencyName})</>,
-			width: '80px',
 			cell: (row) => (
 				<p
 					style={{
@@ -88,14 +87,13 @@ export function buildTradesColumns({
 		{
 			key: 'quantity',
 			header: <>Qty ({firstCurrencyName})</>,
-			width: '80px',
 			cell: (row) => <p>{notationToString(row.amount)}</p>,
 		},
 		{
 			key: 'time',
 			align: 'right',
 			header: <>Time</>,
-			width: '80px',
+			width: '150px',
 			cell: (row) => <p>{formatTimestamp(row.timestamp)}</p>,
 		},
 	];
