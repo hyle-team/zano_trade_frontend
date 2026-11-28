@@ -10,7 +10,6 @@ import NotificationHelpModal from '@/components/dex/swap/NotificationHelpModal';
 // import EmailNotificationRow from '@/components/dex/swap/EmailNotificationRow';
 import {
 	ArrowLeftIcon,
-	ArrowRightIcon,
 	BellIcon,
 	CheckIcon,
 	ClockIcon,
@@ -659,7 +658,7 @@ const SwapOrderStatus = ({
 						</span>
 						<p className={styles.summary__time}>{formatTimestamp(order.timestamp)}</p>
 					</div>
-					{renderSides(order.left, order.price)}
+					{renderSides(order.amount, order.price)}
 					<div className={styles.summary__meta}>
 						<p>
 							Price: <span>{formatTokenAmount(order.price, 8)} ZANO</span>
