@@ -144,6 +144,8 @@ function Trading({
 		setPairStats,
 		updateOrders,
 		updateUserOrders,
+		userOrders,
+		setUserOrders,
 		setTrades,
 	});
 

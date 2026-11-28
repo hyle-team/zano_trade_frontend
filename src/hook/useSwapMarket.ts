@@ -1,6 +1,8 @@
 import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import {
 	SocketEvent,
+	getCancelledOrderId,
+	isAuthorizedEventForOrders,
 	onAuthorizedEvents,
 	onPairEvents,
 	onReconnect,
@@ -46,6 +48,9 @@ export function useSwapMarket({
 
 	const tokenRef = useRef(state.token);
 	tokenRef.current = state.token;
+
+	const userOrderIdsRef = useRef<string[]>([]);
+	userOrderIdsRef.current = userOrders.map((order) => String(order.id));
 
 	const refreshOrderBook = useCallback(async () => {
 		const id = pairIdRef.current;
@@ -142,13 +147,23 @@ export function useSwapMarket({
 
 		const unsubscribe = subscribePair(String(pairId));
 
-		const offPair = onPairEvents([String(pairId)], (eventName) => {
+		const offPair = onPairEvents([String(pairId)], (eventName, payload) => {
+			const cancelledOrderId = getCancelledOrderId(eventName, payload);
+
+			if (cancelledOrderId && userOrderIdsRef.current.includes(cancelledOrderId)) {
+				setUserOrders((prev) =>
+					prev.filter((order) => String(order.id) !== cancelledOrderId),
+				);
+			}
+
 			refreshOrderBook();
 			if (eventName === SocketEvent.TRADE_PERFORMED_PUBLIC) refreshStats();
 		});
 
-		const offAuthorized = onAuthorizedEvents(() => {
-			refreshUserData();
+		const offAuthorized = onAuthorizedEvents((eventName, payload) => {
+			if (isAuthorizedEventForOrders(eventName, payload, userOrderIdsRef.current)) {
+				refreshUserData();
+			}
 		});
 
 		const offReconnect = onReconnect(() => {

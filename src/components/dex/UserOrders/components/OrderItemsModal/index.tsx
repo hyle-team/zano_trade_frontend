@@ -11,6 +11,7 @@ import {
 	getOrderOutgoingProposalsPage,
 } from '@/utils/methods';
 import { CursorPage } from '@/utils/v2/client';
+import { SocketEvent, isAuthorizedEventForOrders, onAuthorizedEvents } from '@/utils/socket';
 import ErrorRes from '@/interfaces/responses/ErrorRes';
 import ApplyTip from '@/interfaces/common/ApplyTip';
 import UserPendingType from '@/interfaces/common/UserPendingType';
@@ -141,6 +142,15 @@ const OrderItemsModal = ({
 
 	const reloadRef = useRef(list.reload);
 	reloadRef.current = list.reload;
+
+	useEffect(() => {
+		if (!order || kind === 'matches') return undefined;
+
+		return onAuthorizedEvents((eventName, payload) => {
+			if (eventName !== SocketEvent.SWAP_PROPOSAL_CANCELLED) return;
+			if (isAuthorizedEventForOrders(eventName, payload, [order.id])) reloadRef.current();
+		});
+	}, [kind, order]);
 
 	const onAfterAction = useCallback(async () => {
 		await onAfter();

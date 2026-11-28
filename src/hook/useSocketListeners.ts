@@ -1,9 +1,12 @@
 import { PageOrderData } from '@/interfaces/responses/orders/GetOrdersPageRes';
+import OrderRow from '@/interfaces/common/OrderRow';
 import { PairStats } from '@/interfaces/responses/orders/GetPairStatsRes';
 import { Trade } from '@/interfaces/responses/trades/GetTradeRes';
 import { getPairStats } from '@/utils/methods';
 import socket, {
 	SocketEvent,
+	getCancelledOrderId,
+	isAuthorizedEventForOrders,
 	onAuthorizedEvents,
 	onPairEvents,
 	onReconnect,
@@ -22,6 +25,8 @@ interface useSocketListenersParams {
 	ordersHistory: PageOrderData[];
 	updateOrders: () => Promise<void>;
 	updateUserOrders: () => Promise<void>;
+	userOrders: OrderRow[];
+	setUserOrders: Dispatch<SetStateAction<OrderRow[]>>;
 	setTrades?: Dispatch<SetStateAction<Trade[]>>;
 }
 
@@ -29,6 +34,8 @@ export const useSocketListeners = ({
 	setPairStats,
 	updateOrders,
 	updateUserOrders,
+	userOrders,
+	setUserOrders,
 	setTrades,
 }: useSocketListenersParams) => {
 	const router = useRouter();
@@ -40,6 +47,9 @@ export const useSocketListeners = ({
 	const updateUserOrdersRef = useRef(updateUserOrders);
 	updateUserOrdersRef.current = updateUserOrders;
 
+	const userOrderIdsRef = useRef<string[]>([]);
+	userOrderIdsRef.current = userOrders.map((order) => String(order.id));
+
 	async function socketUpdateStats() {
 		const result = await getPairStats(pairId).catch(() => null);
 		if (result?.success) setPairStats(result.data);
@@ -50,13 +60,23 @@ export const useSocketListeners = ({
 
 		const unsubscribe = subscribePair(pairId);
 
-		const offPair = onPairEvents([pairId], async (eventName) => {
+		const offPair = onPairEvents([pairId], async (eventName, payload) => {
+			const cancelledOrderId = getCancelledOrderId(eventName, payload);
+
+			if (cancelledOrderId && userOrderIdsRef.current.includes(cancelledOrderId)) {
+				setUserOrders((prev) =>
+					prev.filter((order) => String(order.id) !== cancelledOrderId),
+				);
+			}
+
 			await updateOrdersRef.current();
 			if (eventName === SocketEvent.TRADE_PERFORMED_PUBLIC) await socketUpdateStats();
 		});
 
-		const offAuthorized = onAuthorizedEvents(() => {
-			updateUserOrdersRef.current();
+		const offAuthorized = onAuthorizedEvents((eventName, payload) => {
+			if (isAuthorizedEventForOrders(eventName, payload, userOrderIdsRef.current)) {
+				updateUserOrdersRef.current();
+			}
 		});
 
 		function onTrade(trade: V2TradePerformedEvent) {

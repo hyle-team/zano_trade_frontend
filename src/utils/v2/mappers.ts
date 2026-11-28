@@ -170,12 +170,12 @@ export function toUserOrderData(order: V2Order, pair: V2Pair | undefined): UserO
 export function matchToApplyTip(match: V2MatchOrder, myOrderId: string): ApplyTip {
 	return {
 		id: match.id,
-		left: match.left as unknown as number,
-		price: match.price as unknown as number,
+		left: match.left,
+		price: match.price,
 		user: { alias: match.user.alias, address: match.user.address },
 		timestamp: toMs(match.createdAt),
 		type: sideToType(match.side),
-		total: new Decimal(match.left).mul(match.price).toFixed() as unknown as number,
+		total: new Decimal(match.left).mul(match.price).toFixed(),
 		connected_order_id: myOrderId,
 		transaction: false,
 		isInstant: match.isInstant,
@@ -189,15 +189,15 @@ export function incomingProposalToApplyTip(
 ): ApplyTip {
 	return {
 		id: proposal.id,
-		left: proposal.baseAmount as unknown as number,
-		price: proposal.price as unknown as number,
+		left: proposal.baseAmount,
+		price: proposal.price,
 		user: {
 			alias: proposal.initiatorOrderUser.alias,
 			address: proposal.initiatorOrderUser.address,
 		},
 		timestamp: toMs(proposal.createdAt),
 		type: myOrderType === 'buy' ? 'sell' : 'buy',
-		total: proposal.quoteAmount as unknown as number,
+		total: proposal.quoteAmount,
 		connected_order_id: proposal.counterpartyOrderId,
 		transaction: true,
 		hex_raw_proposal: proposal.hexRawProposal,
