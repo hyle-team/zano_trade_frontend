@@ -17,7 +17,19 @@ export const SocketEvent = {
 	NEW_ORDER_MATCH: 'new-order-match',
 	NEW_SWAP_PROPOSAL: 'new-swap-proposal',
 	SWAP_PROPOSAL_ACCEPTED: 'swap-proposal-accepted',
+	SWAP_PROPOSAL_CANCELLED: 'swap-proposal-cancelled',
 } as const;
+
+export type SwapProposalCancelledEvent = {
+	id: string;
+	initiatorOrderId: string;
+	counterpartyOrderId: string;
+};
+
+export type CancelOrderPublicEvent = {
+	id: string;
+	pairId: string;
+};
 
 export const PAIR_PUBLIC_EVENTS = [
 	SocketEvent.NEW_ORDER_PUBLIC,
@@ -29,7 +41,28 @@ export const AUTHORIZED_EVENTS = [
 	SocketEvent.NEW_ORDER_MATCH,
 	SocketEvent.NEW_SWAP_PROPOSAL,
 	SocketEvent.SWAP_PROPOSAL_ACCEPTED,
+	SocketEvent.SWAP_PROPOSAL_CANCELLED,
 ] as const;
+
+export function isAuthorizedEventForOrders(
+	eventName: string,
+	payload: unknown,
+	orderIds: (string | number)[],
+) {
+	if (eventName !== SocketEvent.SWAP_PROPOSAL_CANCELLED) return true;
+
+	const { initiatorOrderId, counterpartyOrderId } = (payload ?? {}) as SwapProposalCancelledEvent;
+	const ids = new Set(orderIds.map(String));
+
+	return ids.has(String(initiatorOrderId)) || ids.has(String(counterpartyOrderId));
+}
+
+export function getCancelledOrderId(eventName: string, payload: unknown) {
+	if (eventName !== SocketEvent.CANCEL_ORDER_PUBLIC) return null;
+
+	const id = (payload as CancelOrderPublicEvent | undefined)?.id;
+	return id !== undefined ? String(id) : null;
+}
 
 const subscriptionCounts = new Map<string, number>();
 
@@ -96,13 +129,16 @@ export function subscribeAuthorizedEvents(token: string) {
 	});
 }
 
-export function onPairEvents(pairIds: string[], handler: (_eventName: string) => void) {
+export function onPairEvents(
+	pairIds: string[],
+	handler: (_eventName: string, _payload: unknown) => void,
+) {
 	const ids = new Set(pairIds.map(String));
 
 	const listeners = PAIR_PUBLIC_EVENTS.map((eventName) => {
 		const listener = (payload: { pairId?: string } | undefined) => {
 			if (payload?.pairId !== undefined && !ids.has(String(payload.pairId))) return;
-			handler(eventName);
+			handler(eventName, payload);
 		};
 
 		socket.on(eventName, listener);
